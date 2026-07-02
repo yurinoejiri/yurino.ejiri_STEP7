@@ -10,7 +10,7 @@ SELECT
 FROM
 users
 WHERE
-created_at LIKE '%2024%';
+YEAR(created_at) = '2024';
 
 3.
 SELECT
@@ -50,7 +50,7 @@ SELECT
 users.name,COUNT(orders.id) AS 注文件数
 FROM
 users
-JOIN orders ON users.id = orders.user_id
+LEFT JOIN orders ON users.id = orders.user_id
 GROUP BY users.id,users.name;
 
 8.
@@ -92,7 +92,7 @@ products.product_name,
 SUM(order_items.quantity) AS 合計数量
 FROM
 products
-JOIN
+LEFT JOIN
 order_items ON products.id = order_items.product_id
 GROUP BY products.id, product_name;
 
@@ -111,7 +111,7 @@ order_id
 FROM
 order_items
 GROUP BY order_id
-HAVING COUNT(product_id) >= 2;
+HAVING COUNT(DISTINCT product_id) >= 2;
 
 13.
 SELECT DISTINCT
@@ -175,13 +175,21 @@ CREATE INDEX idx_product_id ON order_items(product_id);
 19.
 SELECT
 users.name,
-AVG(products.price * order_items.quantity) AS 平均注文金額
+AVG(order_total.注文金額) AS 平均注文金額
 FROM
 users
 JOIN orders ON users.id = orders.user_id
-JOIN order_items ON orders.id = order_items.order_id
-JOIN products ON order_items.product_id = products.id
-GROUP BY users.id,users.name;
+JOIN (
+    SELECT
+    order_id,
+    SUM(products.price * order_items.quantity) AS 注文金額
+    FROM
+    order_items
+    JOIN products ON order_items.product_id = products.id
+    GROUP BY order_id
+) AS order_total ON orders.id = order_total.order_id
+GROUP BY users.id, users.name;
+
 
 20.
 SELECT
@@ -234,17 +242,14 @@ WHERE
 order_date < '2024-05-01';
 
 28.
-UPDATE
-orders
-SET
-user_id = NULL
-WHERE
-user_id = 5;
+SET FOREIGN_KEY_CHECKS = 0;
 
 DELETE FROM
 users
 WHERE
 name = '高橋健一';
+
+SET FOREIGN_KEY_CHECKS = 1;
 
 29.
 DELETE FROM
